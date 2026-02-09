@@ -143,4 +143,18 @@ class Product extends Model
             }
         });
     }
+    public function canSell(int $quantity = 1): bool
+{
+    // Produk harus aktif dan tersedia
+    if (!$this->is_active || !$this->is_available) {
+        return false;
+    }
+
+    // Jika fitur track_stock aktif, cek sisa stok
+    if ($this->track_stock && $this->stock_quantity < $quantity) {
+        return false;
+    }
+
+    return true;
+}
 }

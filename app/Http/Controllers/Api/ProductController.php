@@ -63,25 +63,84 @@ class ProductController extends Controller
     /**
      * Menyimpan produk baru dengan gambar.
      */
-    public function store(Request $request)
+//     public function store(Request $request)
+// {
+//     $validated = $request->validate([
+//         'store_id' => 'required|exists:stores,id',
+//         'category_id' => 'required|exists:product_categories,id',
+//         'name' => 'required|string|max:255',
+//         'cost_price' => 'required|numeric|min:0',
+//         'selling_price' => 'required|numeric|gt:cost_price',
+//         'image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+//         'track_stock' => 'required|boolean',
+//         'stock_quantity' => 'nullable|integer|min:0',
+//         'min_stock' => 'nullable|integer|min:0',
+//     ]);
+
+//     // Proses simpan lewat Service
+//     $product = $this->productService->createProduct($validated);
+
+//     // GANTI return response()->json(...) MENJADI REDIRECT DI BAWAH INI:
+//     return redirect()->route('inventory')->with('message', 'Produk berhasil ditambahkan!');
+// }
+// app/Http/Controllers/Api/ProductController.php
+
+public function store(Request $request)
 {
     $validated = $request->validate([
-        'store_id' => 'required|exists:stores,id',
-        'category_id' => 'required|exists:product_categories,id',
-        'name' => 'required|string|max:255',
-        'cost_price' => 'required|numeric|min:0',
-        'selling_price' => 'required|numeric|gt:cost_price',
-        'image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
-        'track_stock' => 'required|boolean',
-        'stock_quantity' => 'nullable|integer|min:0',
-        'min_stock' => 'nullable|integer|min:0',
+        'store_id'       => 'required|exists:stores,id',
+        'category_id'    => 'required|exists:categories,id', // Sesuaikan dengan nama tabel Anda
+        'name'           => 'required|string|max:255',
+        'cost_price'     => 'required|numeric|min:0',
+        'selling_price'  => 'required|numeric|min:0',
+        'stock_quantity' => 'required|integer|min:0',
+        'min_stock'      => 'nullable|integer|min:0',
+        'track_stock'    => 'boolean',
+        'image'          => 'nullable|image|max:2048', 
     ]);
 
-    // Proses simpan lewat Service
-    $product = $this->productService->createProduct($validated);
+    // Automatisasi SKU jika tidak diinput di form (karena di form React Anda tidak ada input SKU)
+    $validated['sku'] = 'PRD-' . strtoupper(uniqid());
 
-    // GANTI return response()->json(...) MENJADI REDIRECT DI BAWAH INI:
-    return redirect()->route('inventory')->with('message', 'Produk berhasil ditambahkan!');
+    if ($request->hasFile('image')) {
+        $validated['image_path'] = $request->file('image')->store('products', 'public');
+    }
+
+    $product = \App\Models\Product::create($validated);
+
+    // Jika stok awal diisi, catat sebagai log masuk perdana
+    if ($product->stock_quantity > 0) {
+        app(\App\Services\Product\StockService::class)->adjustStock(
+            $product,
+            $product->stock_quantity,
+            'in',
+            'Stok awal saat pembuatan produk'
+        );
+    }
+
+    return redirect()->back()->with('message', 'Produk berhasil ditambahkan!');
+}
+
+public function update(Request $request, Product $product)
+{
+    // Logic untuk update produk (mendukung spoofing method PUT dari form)
+    $validated = $request->validate([
+        'category_id'    => 'required|exists:categories,id',
+        'name'           => 'required|string|max:255',
+        'cost_price'     => 'required|numeric|min:0',
+        'selling_price'  => 'required|numeric|min:0',
+        'min_stock'      => 'nullable|integer|min:0',
+        'track_stock'    => 'boolean',
+        'image'          => 'nullable|image|max:2048',
+    ]);
+
+    if ($request->hasFile('image')) {
+        $validated['image_path'] = $request->file('image')->store('products', 'public');
+    }
+
+    $product->update($validated);
+
+    return redirect()->back()->with('message', 'Produk berhasil diperbarui!');
 }
 
     /**
@@ -110,4 +169,24 @@ class ProductController extends Controller
             'new_stock' => $product->fresh()->stock_quantity
         ]);
     }
+    // app/Http/Controllers/Api/ProductController.php
+
+public function adjustStock(Request $request, \App\Models\Product $product)
+{
+    $validated = $request->validate([
+        'quantity' => 'required|integer|min:1',
+        'type' => 'required|in:in,out,adjustment,damage',
+        'notes' => 'nullable|string|max:255',
+    ]);
+
+    // Gunakan StockService yang kita bahas sebelumnya
+    app(\App\Services\Product\StockService::class)->adjustStock(
+        $product,
+        $validated['quantity'],
+        $validated['type'],
+        $validated['notes']
+    );
+
+    return redirect()->back()->with('message', 'Stok berhasil diperbarui!');
+}
 }

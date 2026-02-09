@@ -40,8 +40,14 @@ public function createTransaction(array $data, array $items)
 
             // 3. Potong Stok
             if ($product->track_stock) {
-                $product->decrement('stock_quantity', $item['quantity']);
-            }
+    // Kurangi stok dan catat log sebagai 'out'
+    app(StockService::class)->adjustStock(
+        $product, 
+        $item['quantity'], 
+        'out', 
+        "Penjualan Transaksi #{$transaction->transaction_number}"
+    );
+}
         }
 
         return $transaction;

@@ -3,37 +3,37 @@
 namespace App\Services\Product;
 
 use App\Models\Product;
-use App\Enums\StockMovementType;
+use App\Models\ProductStockLog;
 use Illuminate\Support\Facades\DB;
+use App\Enums\StockMovementType;
 
 class StockService
 {
     /**
-     * Menambah stok masuk (Restock).
+     * Menyesuaikan stok produk dan mencatat log.
      */
-    public function adjustStock(int $productId, int $quantity, StockMovementType $type, string $notes = null)
+    public function adjustStock(Product $product, int $quantity, string $type, ?string $notes = null): void
     {
-        return DB::transaction(function () use ($productId, $quantity, $type, $notes) {
-            $product = Product::findOrFail($productId);
+        DB::transaction(function () use ($product, $quantity, $type, $notes) {
+            $oldStock = $product->stock_quantity;
             
-            // Gunakan helper updateStock yang sudah ada di model Product
-            // 'in' untuk masuk, 'out' untuk keluar/adjustment negatif
-            $movement = ($type === StockMovementType::IN) ? 'in' : 'out';
-            
-            $product->updateStock($quantity, $movement, $notes);
+            // Tentukan apakah menambah atau mengurangi
+            if (in_array($type, [StockMovementType::OUT->value, StockMovementType::DAMAGE->value, StockMovementType::ADJUSTMENT->value])) {
+                $product->decrement('stock_quantity', $quantity);
+            } else {
+                $product->increment('stock_quantity', $quantity);
+            }
 
-            return $product;
+            // Catat riwayat perubahan stok
+            ProductStockLog::create([
+                'product_id' => $product->id,
+                'user_id'    => auth()->id(), // User yang melakukan perubahan
+                'type'       => $type,
+                'quantity'   => $quantity,
+                'old_stock'  => $oldStock,
+                'new_stock'  => $product->fresh()->stock_quantity,
+                'notes'      => $notes,
+            ]);
         });
-    }
-
-    /**
-     * Mendapatkan daftar produk dengan stok rendah (Low Stock Alert).
-     */
-    public function getLowStockProducts(int $storeId)
-    {
-        return Product::where('store_id', $storeId)
-            ->where('track_stock', true)
-            ->whereRaw('stock_quantity <= min_stock')
-            ->get();
     }
 }
