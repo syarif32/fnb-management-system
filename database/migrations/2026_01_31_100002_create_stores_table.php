@@ -25,6 +25,8 @@ return new class extends Migration
             $table->json("operating_days")->nullable();
             $table->boolean("is_active")->default(true);
             $table->text("description")->nullable();
+            $table->decimal('tax_percentage', 5, 2)->default(0);
+$table->decimal('service_charge_percentage', 5, 2)->default(0);
             $table->timestamps();
             $table->softDeletes();
             

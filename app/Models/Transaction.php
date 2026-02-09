@@ -108,36 +108,33 @@ class Transaction extends Model
     }
 
     // Events
-    protected static function booted()
-    {
-        static::creating(function ($transaction) {
-            if (!$transaction->transaction_number) {
-                $transaction->transaction_number = generate_transaction_number();
-            }
-        });
+    // app/Models/Transaction.php
 
-        static::created(function ($transaction) {
-            // Get previous transaction
-            $previousTransaction = static::where('store_id', $transaction->store_id)
-                ->where('id', '<', $transaction->id)
-                ->orderBy('id', 'desc')
-                ->first();
+protected static function booted()
+{
+    static::creating(function ($transaction) {
+        if (!$transaction->transaction_number) {
+            $transaction->transaction_number = generate_transaction_number();
+        }
+    });
 
-            $transaction->previous_hash = $previousTransaction?->current_hash;
-            $transaction->current_hash = $transaction->calculateHash();
-            $transaction->saveQuietly(); // Save without triggering events
-        });
+    static::created(function ($transaction) {
+        // Mengambil transaksi sebelumnya untuk merantai hash
+        $previousTransaction = static::where('store_id', $transaction->store_id)
+            ->where('id', '<', $transaction->id)
+            ->orderBy('id', 'desc')
+            ->first();
 
-        // Prevent updates after completion
-        static::updating(function ($transaction) {
-            if ($transaction->is_completed && !app()->runningInConsole()) {
-                throw new \Exception('Cannot modify completed transaction');
-            }
-        });
+        $transaction->previous_hash = $previousTransaction?->current_hash;
+        $transaction->current_hash = $transaction->calculateHash();
+        $transaction->saveQuietly(); // Simpan tanpa memicu event loop
+    });
 
-        // Prevent deletion
-        static::deleting(function ($transaction) {
-            throw new \Exception('Transactions cannot be deleted. Use TransactionDeleteLog instead.');
-        });
-    }
+    // Satpam: Melarang update jika sudah selesai
+    static::updating(function ($transaction) {
+        if ($transaction->is_completed && !app()->runningInConsole()) {
+            throw new \Exception('Tidak dapat mengubah transaksi yang sudah selesai');
+        }
+    });
+}
 }

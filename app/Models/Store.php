@@ -31,6 +31,8 @@ class Store extends Model
         'closing_time',
         'operating_days',
         'is_active',
+        'tax_percentage',
+        'service_charge_percentage',
         'description',
     ];
 
@@ -55,7 +57,10 @@ class Store extends Model
             ->withPivot(['role', 'is_active'])
             ->withTimestamps();
     }
-
+    public function stocks()
+    {
+        return $this->hasMany(ProductStockLog::class);
+    }
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);
@@ -124,8 +129,8 @@ class Store extends Model
                 )
             ) AS distance
         ", [$latitude, $longitude, $latitude])
-        ->having('distance', '<=', $radiusInMeters)
-        ->orderBy('distance');
+            ->having('distance', '<=', $radiusInMeters)
+            ->orderBy('distance');
     }
 
     // ==================== ACCESSORS ====================

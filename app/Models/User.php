@@ -123,6 +123,9 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->two_factor_enabled === true && !is_null($this->two_factor_secret);
     }
+    public function attendanceSetting() {
+    return $this->hasOne(AttendanceSetting::class);
+}
 
     public function getIsOwnerAttribute(): bool
     {
@@ -188,4 +191,9 @@ class User extends Authenticatable implements MustVerifyEmail
             }
         });
     }
+
+    public function servedOrders(): HasMany
+{
+    return $this->hasMany(GuestOrder::class, 'waiter_id');
+}
 }

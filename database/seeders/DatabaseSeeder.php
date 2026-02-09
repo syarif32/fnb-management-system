@@ -13,13 +13,26 @@ class DatabaseSeeder extends Seeder
     /**
      * Seed the application's database.
      */
-    public function run(): void
-    {
-        // User::factory(10)->create();
+    // database/seeders/DatabaseSeeder.php
+// database/seeders/DatabaseSeeder.php
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
-    }
+public function run(): void
+{
+    $admin = \App\Models\User::create([
+        'name'     => 'Admin Toko',
+        'email'    => 'admin@zainco.com',
+        'password' => bcrypt('password123'),
+    ]);
+
+    \App\Models\Store::create([
+        'owner_id' => $admin->id,
+        'name'     => 'Mie Kopyok Pak Zain',
+        'slug'     => 'mie-kopyok-pak-zain',
+        'address'  => 'Jl. Contoh No. 123, Semarang', 
+        'tax_percentage' => 0,
+        'service_charge_percentage' => 0,
+        'is_active' => true,
+    ]);
+    
+}
 }

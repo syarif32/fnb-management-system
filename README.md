@@ -55,7 +55,7 @@ See `/docs` folder for complete documentation.
 Proprietary - All rights reserved
 
 ## 👥 Authors
-Senior Software Engineer Team
+Muhammad Najwa Syarif
 
 ---
 **Status:** Phase 1 Complete - Ready for Development
