@@ -55,7 +55,11 @@ See `/docs` folder for complete documentation.
 Proprietary - All rights reserved
 
 ## 👥 Authors
+<<<<<<< HEAD
 Muhammad Najwa Syarif
+=======
+Muhammad NAjwa Syarif
+>>>>>>> 692c63867e1603f2a5dbd26c98f5ff2df6c865b9
 
 ---
 **Status:** Phase 1 Complete - Ready for Development
